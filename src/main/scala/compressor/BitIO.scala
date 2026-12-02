@@ -26,10 +26,9 @@ final class BitWriter(initialCapacity: Int = 1 << 16):
     if bitCount > 0 then writeBits(0, 8 - bitCount)
     java.util.Arrays.copyOf(buf, size)
 
-/**
- * Čte bity zapsané [[BitWriter]]em z úseku pole. Za koncem dat vrací `peekBits` nuly, ale
- * `skipBits` za konec skončí chybou – poškozený blok tak nikdy nečte mimo pole.
- */
+/** Čte bity zapsané [[BitWriter]]em z úseku pole. Za koncem dat vrací `peekBits` nuly, ale
+  * `skipBits` za konec skončí chybou – poškozený blok tak nikdy nečte mimo pole.
+  */
 final class BitReader(data: Array[Byte], start: Int, end: Int):
   private var pos = start
   private var bitBuf = 0L

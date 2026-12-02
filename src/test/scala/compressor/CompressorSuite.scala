@@ -71,7 +71,10 @@ class CompressorSuite extends munit.ScalaCheckSuite:
     val level1 = Compressor.compress(alice, 1, Compressor.DefaultBlockSize)
     val level9 = Compressor.compress(alice, 9, Compressor.DefaultBlockSize)
     assert(level9.length < alice.length * 0.40, s"${level9.length} / ${alice.length}")
-    assert(level9.length <= level1.length, s"úroveň 9: ${level9.length}, úroveň 1: ${level1.length}")
+    assert(
+      level9.length <= level1.length,
+      s"úroveň 9: ${level9.length}, úroveň 1: ${level1.length}"
+    )
     assert(Compressor.decompress(level9).sameElements(alice))
   }
 
@@ -95,7 +98,8 @@ class CompressorSuite extends munit.ScalaCheckSuite:
     val trickle = new InputStream:
       private val underlying = ByteArrayInputStream(data)
       override def read(): Int = underlying.read()
-      override def read(b: Array[Byte], off: Int, len: Int): Int = underlying.read(b, off, math.min(len, 7))
+      override def read(b: Array[Byte], off: Int, len: Int): Int =
+        underlying.read(b, off, math.min(len, 7))
     val out = ByteArrayOutputStream()
     Compressor.compress(trickle, out, 6, 16_384)
     assert(out.toByteArray.sameElements(Compressor.compress(data, 6, 16_384)))

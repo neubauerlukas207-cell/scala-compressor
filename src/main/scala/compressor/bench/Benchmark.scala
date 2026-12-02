@@ -8,10 +8,9 @@ import java.util.Locale
 import java.util.zip.{Deflater, Inflater}
 import scala.util.Random
 
-/**
- * Porovnání s `java.util.zip` (Deflater, tedy zlib) na stejných datech: poměr komprese
- * a propustnost komprese i dekomprese. Výsledek vypíše jako tabulku v Markdownu.
- */
+/** Porovnání s `java.util.zip` (Deflater, tedy zlib) na stejných datech: poměr komprese a
+  * propustnost komprese i dekomprese. Výsledek vypíše jako tabulku v Markdownu.
+  */
 object Benchmark:
   final case class Input(name: String, data: Array[Byte])
 
@@ -40,8 +39,13 @@ object Benchmark:
       second += rnd.nextInt(3)
       val path = paths(rnd.nextInt(paths.size))
       val status = if rnd.nextInt(20) == 0 then 500 else if rnd.nextInt(10) == 0 then 404 else 200
-      sb.append(f"2026-11-30T${second / 3600 % 24}%02d:${second / 60 % 60}%02d:${second % 60}%02dZ ")
-      sb.append(levels(rnd.nextInt(levels.size))).append(" [worker-").append(rnd.nextInt(8)).append("] ")
+      sb.append(
+        f"2026-11-30T${second / 3600 % 24}%02d:${second / 60 % 60}%02d:${second % 60}%02dZ "
+      )
+      sb.append(levels(rnd.nextInt(levels.size)))
+        .append(" [worker-")
+        .append(rnd.nextInt(8))
+        .append("] ")
       sb.append(if rnd.nextBoolean() then "GET " else "POST ").append(path)
       if path != "/health" then sb.append('/').append(rnd.nextInt(5000))
       sb.append(' ').append(status).append(' ').append(rnd.nextInt(400)).append("ms user=u")
@@ -62,7 +66,10 @@ object Benchmark:
     val data = input.data
     val scmp = Compressor.compress(data, level, Compressor.DefaultBlockSize)
     val zip = deflate(data, level)
-    require(java.util.Arrays.equals(Compressor.decompress(scmp), data), s"roundtrip failed for ${input.name}")
+    require(
+      java.util.Arrays.equals(Compressor.decompress(scmp), data),
+      s"roundtrip failed for ${input.name}"
+    )
     require(java.util.Arrays.equals(inflate(zip, data.length), data), "zip roundtrip failed")
     Result(
       input.name,

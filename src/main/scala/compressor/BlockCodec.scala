@@ -2,18 +2,17 @@ package compressor
 
 import Symbols.*
 
-/**
- * Kóduje jeden blok: LZ77 tokeny → dvě kanonické Huffmanovy tabulky (literály/délky
- * a vzdálenosti) → bitový proud.
- *
- * Formát dat bloku:
- * {{{
- *   286 × 4 bity   délky kódů literálů/délek
- *    30 × 4 bity   délky kódů vzdáleností
- *   symboly …      literál | (délka + doplňkové bity, vzdálenost + doplňkové bity)
- *   EOB            symbol 256
- * }}}
- */
+/** Kóduje jeden blok: LZ77 tokeny → dvě kanonické Huffmanovy tabulky (literály/délky a vzdálenosti)
+  * → bitový proud.
+  *
+  * Formát dat bloku:
+  * {{{
+  *   286 × 4 bity   délky kódů literálů/délek
+  *    30 × 4 bity   délky kódů vzdáleností
+  *   symboly …      literál | (délka + doplňkové bity, vzdálenost + doplňkové bity)
+  *   EOB            symbol 256
+  * }}}
+  */
 final class BlockEncoder(capacity: Int, level: Level):
   private val lz = Lz77(capacity, level)
   // Token: literál 0–255, nebo shoda jako 256 + délka; vzdálenost zvlášť.

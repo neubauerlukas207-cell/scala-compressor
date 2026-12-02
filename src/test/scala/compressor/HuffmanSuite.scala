@@ -43,7 +43,9 @@ class HuffmanSuite extends munit.ScalaCheckSuite:
     forAll(frequencies) { freqs =>
       val lengths = Huffman.codeLengths(freqs)
       (Prop(lengths.max <= Huffman.MaxBits) :| "limit délky") &&
-      (Prop(freqs.indices.forall(i => (freqs(i) > 0) == (lengths(i) > 0))) :| "kód mají právě použité symboly") &&
+      (Prop(
+        freqs.indices.forall(i => (freqs(i) > 0) == (lengths(i) > 0))
+      ) :| "kód mají právě použité symboly") &&
       (Prop(math.abs(kraftSum(lengths) - 1.0) < 1e-12) :| "Kraftova rovnost")
     }
   }

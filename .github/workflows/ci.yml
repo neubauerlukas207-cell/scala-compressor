@@ -76,8 +76,8 @@ jobs:
 
       - name: Benchmark vs. java.util.zip
         run: |
-          cat src/main/scala/compressor/*.scala src/main/scala/compressor/*/*.scala > sources.scala
-          java -jar "$JAR" bench samples/alice.txt sources.scala | tee -a "$GITHUB_STEP_SUMMARY"
+          cat src/main/scala/compressor/*.scala src/main/scala/compressor/*/*.scala > "$RUNNER_TEMP/sources.scala"
+          java -jar "$JAR" bench samples/alice.txt "$RUNNER_TEMP/sources.scala" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Formátování (scalafmt)
         run: sbt -batch scalafmtCheckAll scalafmtSbtCheck

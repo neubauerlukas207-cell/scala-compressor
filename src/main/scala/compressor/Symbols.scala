@@ -1,10 +1,9 @@
 package compressor
 
-/**
- * Abecedy symbolů převzaté z DEFLATE (RFC 1951): 0–255 literály, 256 konec bloku, 257–285
- * délky shod; zvlášť 30 symbolů pro vzdálenosti. Velké délky a vzdálenosti mají společný
- * symbol a rozliší se doplňkovými bity.
- */
+/** Abecedy symbolů převzaté z DEFLATE (RFC 1951): 0–255 literály, 256 konec bloku, 257–285 délky
+  * shod; zvlášť 30 symbolů pro vzdálenosti. Velké délky a vzdálenosti mají společný symbol a
+  * rozliší se doplňkovými bity.
+  */
 object Symbols:
   val MinMatch = 3
   val MaxMatch = 258
@@ -20,8 +19,8 @@ object Symbols:
     Array(0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0)
   val DistBase: Array[Int] = Array(1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257,
     385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577)
-  val DistExtra: Array[Int] = Array(0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9,
-    10, 10, 11, 11, 12, 12, 13, 13)
+  val DistExtra: Array[Int] = Array(0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9,
+    9, 10, 10, 11, 11, 12, 12, 13, 13)
 
   private val lengthCode: Array[Int] =
     val table = new Array[Int](MaxMatch + 1)

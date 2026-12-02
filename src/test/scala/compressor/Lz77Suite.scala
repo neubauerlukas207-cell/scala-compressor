@@ -27,17 +27,23 @@ class Lz77Suite extends munit.ScalaCheckSuite:
     val out = ArrayBuffer.empty[Byte]
     for t <- ts do
       t match
-        case Lit(b) => out += b.toByte
+        case Lit(b)                => out += b.toByte
         case Ref(length, distance) =>
           assert(length >= Symbols.MinMatch && length <= Symbols.MaxMatch, s"length $length")
-          assert(distance >= 1 && distance <= Symbols.WindowSize && distance <= out.size, s"distance $distance")
+          assert(
+            distance >= 1 && distance <= Symbols.WindowSize && distance <= out.size,
+            s"distance $distance"
+          )
           for _ <- 0 until length do out += out(out.size - distance)
     out.toArray
 
   /** Data s opakováním: slova z malé zásoby, občas náhodný bajt. */
   private val repetitive: Gen[Array[Byte]] =
     val word = Gen.oneOf("komprese", "data", "blok", "Huffman", " ", "\n", "LZ77", "okno")
-    val piece = Gen.frequency(8 -> word.map(_.getBytes(StandardCharsets.UTF_8)), 1 -> Gen.choose(0, 255).map(b => Array(b.toByte)))
+    val piece = Gen.frequency(
+      8 -> word.map(_.getBytes(StandardCharsets.UTF_8)),
+      1 -> Gen.choose(0, 255).map(b => Array(b.toByte))
+    )
     Gen.listOf(piece).map(_.flatMap(_.toSeq).toArray)
 
   private val anyData: Gen[Array[Byte]] =

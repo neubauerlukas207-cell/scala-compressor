@@ -21,8 +21,7 @@ class MainSuite extends munit.FunSuite:
 
   private val tempDir = FunFixture[Path](
     setup = _ => Files.createTempDirectory("scmp-test"),
-    teardown = dir =>
-      Files.walk(dir).iterator().asScala.toSeq.reverse.foreach(Files.deleteIfExists)
+    teardown = dir => Files.walk(dir).iterator().asScala.toSeq.reverse.foreach(Files.deleteIfExists)
   )
 
   private def files(dir: Path): Set[String] =

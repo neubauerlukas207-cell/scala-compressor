@@ -18,16 +18,15 @@ final class CorruptedDataException(message: String) extends Exception(message)
 /** Souhrn jednoho běhu komprese nebo dekomprese. */
 final case class Stats(inputBytes: Long, outputBytes: Long, blocks: Int)
 
-/**
- * Formát souboru (všechna čísla big-endian):
- * {{{
- *   hlavička   "SCMP"  verze:u8  příznaky:u8  velikost bloku:u32
- *   blok       typ:u8 (1 = uložený, 2 = komprimovaný)  délka dat:u32  délka obsahu:u32  CRC32 dat:u32  obsah
- *   …
- *   konec      typ:u8 = 0  celková délka:u64  CRC32 všech dat:u32
- * }}}
- * Blok, kterému komprese nepomohla (např. náhodná data), se uloží beze změny.
- */
+/** Formát souboru (všechna čísla big-endian):
+  * {{{
+  *   hlavička   "SCMP"  verze:u8  příznaky:u8  velikost bloku:u32
+  *   blok       typ:u8 (1 = uložený, 2 = komprimovaný)  délka dat:u32  délka obsahu:u32  CRC32 dat:u32  obsah
+  *   …
+  *   konec      typ:u8 = 0  celková délka:u64  CRC32 všech dat:u32
+  * }}}
+  * Blok, kterému komprese nepomohla (např. náhodná data), se uloží beze změny.
+  */
 object Compressor:
   val Magic: Array[Byte] = "SCMP".getBytes(StandardCharsets.US_ASCII)
   val Version = 1
@@ -79,10 +78,9 @@ object Compressor:
     out.flush()
     Stats(totalLength, counting.count, blocks)
 
-  /**
-   * Rozbalí vstup do výstupu blok po bloku. Každý blok se před zápisem ověří proti CRC32,
-   * na konci se zkontroluje celková délka a CRC. Chyby hlásí [[CorruptedDataException]].
-   */
+  /** Rozbalí vstup do výstupu blok po bloku. Každý blok se před zápisem ověří proti CRC32, na konci
+    * se zkontroluje celková délka a CRC. Chyby hlásí [[CorruptedDataException]].
+    */
   def decompress(input: InputStream, output: OutputStream): Stats =
     val in = DataInputStream(input)
     var consumed = 0L
@@ -92,7 +90,8 @@ object Compressor:
       if !java.util.Arrays.equals(magic, Magic) then
         throw CorruptedDataException("nejde o soubor SCMP (chybná hlavička)")
       val version = in.readUnsignedByte()
-      if version != Version then throw CorruptedDataException(s"nepodporovaná verze formátu $version")
+      if version != Version then
+        throw CorruptedDataException(s"nepodporovaná verze formátu $version")
       in.readUnsignedByte() // příznaky – zatím nepoužité
       val blockSize = in.readInt()
       if blockSize <= 0 || blockSize > MaxBlockSize then
@@ -119,7 +118,8 @@ object Compressor:
             throw CorruptedDataException(
               s"nesouhlasí CRC32 celého souboru (uloženo ${Crc32.hex(storedCrc)}, spočteno ${Crc32.hex(total.value)})"
             )
-          if in.read() != -1 then throw CorruptedDataException("za koncem dat následují další bajty")
+          if in.read() != -1 then
+            throw CorruptedDataException("za koncem dat následují další bajty")
           finished = true
         else if tag == TagStored || tag == TagHuffman then
           blocks += 1
@@ -130,7 +130,9 @@ object Compressor:
           if rawLength <= 0 || rawLength > blockSize then
             throw CorruptedDataException(s"blok č. $blocks má neplatnou délku $rawLength")
           if payloadLength <= 0 || payloadLength > rawLength then
-            throw CorruptedDataException(s"blok č. $blocks má neplatnou délku obsahu $payloadLength")
+            throw CorruptedDataException(
+              s"blok č. $blocks má neplatnou délku obsahu $payloadLength"
+            )
           if tag == TagStored && payloadLength != rawLength then
             throw CorruptedDataException(s"uložený blok č. $blocks má nesouhlasné délky")
           val payload = new Array[Byte](payloadLength)

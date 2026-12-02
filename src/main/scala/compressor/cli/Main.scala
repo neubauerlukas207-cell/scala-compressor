@@ -45,18 +45,20 @@ object Main:
     System.out.flush()
     sys.exit(code)
 
-  /** Celý běh CLI s návratovým kódem: 0 = v pořádku, 1 = chyba dat nebo souboru, 2 = špatné použití. */
+  /** Celý běh CLI s návratovým kódem: 0 = v pořádku, 1 = chyba dat nebo souboru, 2 = špatné
+    * použití.
+    */
   def run(args: List[String], stdin: InputStream, stdout: PrintStream, stderr: PrintStream): Int =
     try
       args match
         case ("-h" | "--help") :: _ =>
           stdout.print(Usage)
           0
-        case "compress" :: rest      => compress(parse(rest), stdin, stdout, stderr)
-        case "decompress" :: rest    => decompress(parse(rest), stdin, stdout, stderr)
-        case "bench" :: rest         => bench(parse(rest), stdout)
-        case Nil                     => throw UsageError("chybí příkaz")
-        case command :: _            => throw UsageError(s"neznámý příkaz: $command")
+        case "compress" :: rest   => compress(parse(rest), stdin, stdout, stderr)
+        case "decompress" :: rest => decompress(parse(rest), stdin, stdout, stderr)
+        case "bench" :: rest      => bench(parse(rest), stdout)
+        case Nil                  => throw UsageError("chybí příkaz")
+        case command :: _         => throw UsageError(s"neznámý příkaz: $command")
     catch
       case e: UsageError =>
         stderr.println(s"scmp: ${e.getMessage}")
@@ -74,8 +76,8 @@ object Main:
 
   private def parse(args: List[String]): Options =
     def loop(rest: List[String], acc: Options): Options = rest match
-      case Nil => acc.copy(positional = acc.positional.reverse)
-      case "-f" :: tail => loop(tail, acc.copy(force = true))
+      case Nil                   => acc.copy(positional = acc.positional.reverse)
+      case "-f" :: tail          => loop(tail, acc.copy(force = true))
       case "-l" :: value :: tail =>
         val level = value.toIntOption.filter(l => l >= 1 && l <= 9)
         loop(tail, acc.copy(level = level.getOrElse(throw UsageError(s"neplatná úroveň: $value"))))
@@ -103,7 +105,12 @@ object Main:
       case Nil                    => throw UsageError("chybí vstupní soubor")
       case _                      => throw UsageError("příliš mnoho argumentů")
 
-  private def compress(options: Options, stdin: InputStream, stdout: PrintStream, stderr: PrintStream): Int =
+  private def compress(
+      options: Options,
+      stdin: InputStream,
+      stdout: PrintStream,
+      stderr: PrintStream
+  ): Int =
     val (input, output) = inputOutput(options, _ + ".scmp")
     val start = System.nanoTime()
     val stats = transfer(input, output, options.force, stdin, stdout) { (in, out) =>
@@ -112,7 +119,12 @@ object Main:
     report(stderr, input, output, stats, start)
     0
 
-  private def decompress(options: Options, stdin: InputStream, stdout: PrintStream, stderr: PrintStream): Int =
+  private def decompress(
+      options: Options,
+      stdin: InputStream,
+      stdout: PrintStream,
+      stderr: PrintStream
+  ): Int =
     val (input, output) = inputOutput(
       options,
       name =>
@@ -125,19 +137,27 @@ object Main:
     0
 
   private def bench(options: Options, stdout: PrintStream): Int =
-    val files = options.positional.map(name => Benchmark.Input(Path.of(name).getFileName.toString, Files.readAllBytes(Path.of(name))))
+    val files = options.positional.map(name =>
+      Benchmark.Input(Path.of(name).getFileName.toString, Files.readAllBytes(Path.of(name)))
+    )
     val results = Benchmark.run(files ++ Benchmark.syntheticInputs(), options.level)
     Benchmark.printTable(results, options.level, stdout)
     0
 
-  /**
-   * Otevře vstup a výstup a spustí `work`. Do souboru se zapisuje přes dočasný soubor, který
-   * se přejmenuje až po úspěchu – poškozený archiv tak nezanechá napůl rozbalený výstup.
-   */
-  private def transfer(input: String, output: String, force: Boolean, stdin: InputStream, stdout: PrintStream)(
+  /** Otevře vstup a výstup a spustí `work`. Do souboru se zapisuje přes dočasný soubor, který se
+    * přejmenuje až po úspěchu – poškozený archiv tak nezanechá napůl rozbalený výstup.
+    */
+  private def transfer(
+      input: String,
+      output: String,
+      force: Boolean,
+      stdin: InputStream,
+      stdout: PrintStream
+  )(
       work: (InputStream, OutputStream) => Stats
   ): Stats =
-    val in = if input == "-" then stdin else BufferedInputStream(Files.newInputStream(Path.of(input)), 1 << 16)
+    val in = if input == "-" then stdin
+    else BufferedInputStream(Files.newInputStream(Path.of(input)), 1 << 16)
     try
       if output == "-" then work(in, stdout)
       else
@@ -155,7 +175,13 @@ object Main:
         finally Files.deleteIfExists(tmp)
     finally if input != "-" then in.close()
 
-  private def report(stderr: PrintStream, input: String, output: String, stats: Stats, start: Long): Unit =
+  private def report(
+      stderr: PrintStream,
+      input: String,
+      output: String,
+      stats: Stats,
+      start: Long
+  ): Unit =
     val seconds = (System.nanoTime() - start) / 1e9
     val ratio = if stats.inputBytes == 0 then 0.0 else 100.0 * stats.outputBytes / stats.inputBytes
     val blocks = stats.blocks match

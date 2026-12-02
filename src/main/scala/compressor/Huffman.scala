@@ -4,11 +4,10 @@ package compressor
 object Huffman:
   val MaxBits = 15
 
-  /**
-   * Spočítá délky kódů z četností symbolů; nepoužitý symbol má délku 0. Když strom vyjde
-   * hlubší než `maxBits`, četnosti se zmenší na polovinu a strom se postaví znovu – tím se
-   * vyrovná a po pár kolech se do limitu vejde.
-   */
+  /** Spočítá délky kódů z četností symbolů; nepoužitý symbol má délku 0. Když strom vyjde hlubší
+    * než `maxBits`, četnosti se zmenší na polovinu a strom se postaví znovu – tím se vyrovná a po
+    * pár kolech se do limitu vejde.
+    */
   def codeLengths(freqs: Array[Int], maxBits: Int = MaxBits): Array[Int] =
     val lengths = new Array[Int](freqs.length)
     val used = freqs.indices.filter(freqs(_) > 0)
@@ -76,17 +75,19 @@ object Huffman:
 /** Kodér: pro každý symbol obrácený kód (pro zápis LSB first) a jeho délka. */
 final class HuffmanEncoder(val lengths: Array[Int]):
   private val codes: Array[Int] =
-    Huffman.canonicalCodes(lengths).zip(lengths).map((c, l) => if l == 0 then 0 else Huffman.reverseBits(c, l))
+    Huffman
+      .canonicalCodes(lengths)
+      .zip(lengths)
+      .map((c, l) => if l == 0 then 0 else Huffman.reverseBits(c, l))
 
   def write(out: BitWriter, symbol: Int): Unit =
     val length = lengths(symbol)
     if length == 0 then throw IllegalArgumentException(s"symbol $symbol has no code")
     out.writeBits(codes(symbol), length)
 
-/**
- * Dekodér přes vyhledávací tabulku: podle následujících `tableBits` bitů rovnou vrátí symbol
- * i délku jeho kódu. Položka 0 znamená neplatný kód (neúplná tabulka po poškození).
- */
+/** Dekodér přes vyhledávací tabulku: podle následujících `tableBits` bitů rovnou vrátí symbol i
+  * délku jeho kódu. Položka 0 znamená neplatný kód (neúplná tabulka po poškození).
+  */
 final class HuffmanDecoder(lengths: Array[Int]):
   Huffman.validate(lengths)
 
