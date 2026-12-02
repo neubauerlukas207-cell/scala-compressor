@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: sbt
+
+      - uses: sbt/setup-sbt@v1
+
+      - name: Testy a sestavení JARu
+        run: sbt -batch test assembly
+
+      - name: Souhrn testů
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, xml.etree.ElementTree as ET
+          tests = failures = 0
+          for f in glob.glob("target/test-reports/*.xml"):
+              r = ET.parse(f).getroot()
+              tests += int(r.get("tests")); failures += int(r.get("failures")) + int(r.get("errors"))
+          print(f"### Testy: {tests} celkem, {failures} selhalo")
+          PY
+
+      - name: Smoke test CLI (roundtrip přes soubory i rouru)
+        run: |
+          set -euo pipefail
+          JAR=$(find target -name scmp.jar | head -n 1)
+          echo "JAR=$JAR" >> "$GITHUB_ENV"
+          T=$(mktemp -d)
+
+          java -jar "$JAR" compress samples/alice.txt "$T/alice.scmp"
+          java -jar "$JAR" decompress "$T/alice.scmp" "$T/alice.txt"
+          cmp samples/alice.txt "$T/alice.txt"
+          test "$(stat -c %s "$T/alice.scmp")" -lt 60000
+
+          # větší smíšená data přes více bloků, standardní vstup a výstup
+          { cat samples/alice.txt samples/alice.txt; head -c 2000000 /dev/urandom; cat src/main/scala/compressor/*.scala; } > "$T/mix.bin"
+          java -jar "$JAR" compress -l 9 -b 256K - < "$T/mix.bin" | java -jar "$JAR" decompress - > "$T/mix.out"
+          cmp "$T/mix.bin" "$T/mix.out"
+
+          # prázdný soubor
+          : > "$T/empty"
+          java -jar "$JAR" compress "$T/empty"
+          rm "$T/empty"
+          java -jar "$JAR" decompress "$T/empty.scmp"
+          test ! -s "$T/empty"
+
+          # poškozený soubor → návratový kód 1 a čitelná chyba
+          cp "$T/alice.scmp" "$T/bad.scmp"
+          python3 -c 'import sys; p = sys.argv[1]; b = bytearray(open(p, "rb").read()); b[500] ^= 0x5A; open(p, "wb").write(b)' "$T/bad.scmp"
+          set +e
+          java -jar "$JAR" decompress "$T/bad.scmp" "$T/bad.txt" 2> "$T/err.txt"
+          code=$?
+          set -e
+          cat "$T/err.txt"
+          test "$code" -eq 1
+          grep -q "scmp: chyba: blok č. 1 je poškozený" "$T/err.txt"
+          test ! -e "$T/bad.txt"
+
+      - name: Benchmark vs. java.util.zip
+        run: |
+          cat src/main/scala/compressor/*.scala src/main/scala/compressor/*/*.scala > sources.scala
+          java -jar "$JAR" bench samples/alice.txt sources.scala | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Formátování (scalafmt)
+        run: sbt -batch scalafmtCheckAll scalafmtSbtCheck
+
+      - name: Rozdíl proti scalafmt
+        if: failure()
+        run: sbt -batch scalafmtAll scalafmtSbt && git diff
