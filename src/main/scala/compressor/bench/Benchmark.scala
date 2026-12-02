@@ -34,7 +34,7 @@ object Benchmark:
     val rnd = new Random(42)
     val levels = Vector("INFO ", "INFO ", "INFO ", "DEBUG", "WARN ", "ERROR")
     val paths = Vector("/api/orders", "/api/users", "/api/products", "/health", "/login")
-    val sb = StringBuilder()
+    val sb = new StringBuilder()
     var second = 0
     while sb.length < targetSize do
       second += rnd.nextInt(3)

@@ -88,10 +88,10 @@ object Main:
 
   /** `65536`, `64K`, `4M`; povolený rozsah 1 KiB až 64 MiB. */
   private def parseSize(value: String): Int =
-    val (digits, multiplier) = value.toUpperCase(Locale.ROOT).last match
-      case 'K' => (value.dropRight(1), 1L << 10)
-      case 'M' => (value.dropRight(1), 1L << 20)
-      case _   => (value, 1L)
+    val (digits, multiplier) = value.toUpperCase(Locale.ROOT).lastOption match
+      case Some('K') => (value.dropRight(1), 1L << 10)
+      case Some('M') => (value.dropRight(1), 1L << 20)
+      case _         => (value, 1L)
     digits.toLongOption.map(_ * multiplier) match
       case Some(size) if size >= 1024 && size <= Compressor.MaxBlockSize => size.toInt
       case _ => throw UsageError(s"neplatná velikost bloku: $value (povoleno 1K až 64M)")

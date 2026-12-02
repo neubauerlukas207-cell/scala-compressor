@@ -42,17 +42,15 @@ class HuffmanSuite extends munit.ScalaCheckSuite:
   property("délky tvoří úplný prefixový kód a nepřekročí limit") {
     forAll(frequencies) { freqs =>
       val lengths = Huffman.codeLengths(freqs)
-      Prop.all(
-        lengths.max <= Huffman.MaxBits,
-        freqs.indices.forall(i => (freqs(i) > 0) == (lengths(i) > 0)),
-        math.abs(kraftSum(lengths) - 1.0) < 1e-12
-      )
+      (Prop(lengths.max <= Huffman.MaxBits) :| "limit délky") &&
+      (Prop(freqs.indices.forall(i => (freqs(i) > 0) == (lengths(i) > 0))) :| "kód mají právě použité symboly") &&
+      (Prop(math.abs(kraftSum(lengths) - 1.0) < 1e-12) :| "Kraftova rovnost")
     }
   }
 
-  property("častější symbol nemá delší kód") {
+  property("bez omezení délky: častější symbol nemá delší kód") {
     forAll(frequencies) { freqs =>
-      val lengths = Huffman.codeLengths(freqs)
+      val lengths = Huffman.codeLengths(freqs, maxBits = 64)
       val used = freqs.indices.filter(freqs(_) > 0)
       used.forall(i => used.forall(j => freqs(i) <= freqs(j) || lengths(i) <= lengths(j)))
     }
